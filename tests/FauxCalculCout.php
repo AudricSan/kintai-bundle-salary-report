@@ -74,6 +74,13 @@ final class FauxCalculCout implements CalculCout
             $resultat['par_magasin'][(int) $shift->store_id] = ($resultat['par_magasin'][(int) $shift->store_id] ?? 0) + $montant;
         }
 
+        // Le faux n'a qu'une devise : `par_devise` reprend les totaux, comme le contrat l'exige.
+        $resultat['par_devise'] = ['JPY' => [
+            'total' => $resultat['total'],
+            'par_employe' => $resultat['par_employe'],
+            'par_magasin' => $resultat['par_magasin'],
+        ]];
+
         return $resultat;
     }
 }
