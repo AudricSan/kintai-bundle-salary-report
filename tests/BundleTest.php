@@ -25,7 +25,7 @@ final class BundleTest extends BaseTestCase
         $this->assertSame('salary-report', $manifest->slug);
         $this->assertSame('officiel', $manifest->confiance);
         $this->assertSame(1, $manifest->contrat);
-        $this->assertSame(6, $manifest->contratRevision, 'le bundle utilise CalculCout (révision 5) et DroitsMagasin (révision 6)');
+        $this->assertSame(8, $manifest->contratRevision, 'le bundle utilise CalculCout (révision 5), DroitsMagasin (révision 6) et le champ par_devise de CalculCout (révision 8)');
         $this->assertSame(SalaryReportBundle::class, $manifest->classe);
         $this->assertNull($manifest->compatibleAvec('0.0.1'));
     }
