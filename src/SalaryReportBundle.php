@@ -9,7 +9,7 @@ use Kintai\Contract\Navigation;
 
 /**
  * Bundle officiel « rapports de salaire » : rapports mensuels par magasin ou par employé, préremplis depuis les shifts
- * (coût calculé par le service `CalculCout` du noyau, contrat révision 5) et les rapports journaliers validés (ventes),
+ * (coût calculé par le service `CalculCout` du noyau, contrat révision 5, droits par magasin par `DroitsMagasin`, révision 6) et les rapports journaliers validés (ventes),
  * cycle brouillon -> finalisé avec montants figés, et page imprimable A4. Données sensibles : chaque accès exige aussi
  * `salaries.view` du noyau sur le magasin.
  */

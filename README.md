@@ -1,6 +1,6 @@
 # kintai-bundle-salary-report
 
-Bundle officiel **rapports de salaire** de Kintai (slug `salary-report`, contrat révision 5) : rapports mensuels par magasin ou par
+Bundle officiel **rapports de salaire** de Kintai (slug `salary-report`, contrat révision 6) : rapports mensuels par magasin ou par
 employé, préremplis depuis les shifts et les rapports journaliers validés, cycle brouillon puis finalisé (montants figés), page
 imprimable A4 (PDF par le navigateur).
 
@@ -32,7 +32,7 @@ périmètre ou sans `salaries.view` : 404 identique à un rapport inexistant ; a
 
 ## Limites connues et non porté
 
-- Droits par magasin lus dans `role_assignments` / `role_permissions` (même sémantique que le noyau) : couplage au schéma des rôles.
+- Droits par magasin calculés par le service `DroitsMagasin` du contrat (révision 6), sans lecture des tables de rôles du noyau.
 - Lecture directe de `shifts` (heures) et de `daily_report_rapports` (ventes) : couplage au schéma du noyau et du daily-report.
 - Non porté de l'ancien bundle : API REST, PDF serveur (aperçu, téléchargement, export groupé), export JSON, e-mail, retenues
   calculées (`member-deductions` et réglages de retenues du magasin : absents du noyau, saisie manuelle ici), salaire en main propre

@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Kintai\Contract\Droits\DroitsMagasin;
 use stdClass;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -54,7 +55,7 @@ final class Rapports
             ->select('r.*', 's.nom as magasin', 'u.nom as createur', 'v.nom as finaliseur')
             ->first();
 
-        if (! $rapport instanceof stdClass || ! Droits::peutToutes($acteurId, ['salary_report.view', self::SALAIRES], (int) $rapport->store_id)) {
+        if (! $rapport instanceof stdClass || ! self::peutToutes($acteurId, ['salary_report.view', self::SALAIRES], (int) $rapport->store_id)) {
             throw new NotFoundHttpException(__('salary_report.error_not_found'));
         }
 
@@ -159,13 +160,13 @@ final class Rapports
     {
         $magasin = (int) $rapport->store_id;
         $brouillon = $rapport->status === self::BROUILLON;
-        $lisible = Droits::peut($acteurId, self::SALAIRES, $magasin);
+        $lisible = self::droits()->peut($acteurId, self::SALAIRES, $magasin);
 
         return [
-            'modifier' => $lisible && $brouillon && Droits::peut($acteurId, 'salary_report.create', $magasin),
-            'finaliser' => $lisible && $brouillon && Droits::peut($acteurId, 'salary_report.finalize', $magasin),
-            'supprimer' => $lisible && (Droits::peut($acteurId, 'salary_report.delete', $magasin) || ($brouillon && Droits::peut($acteurId, 'salary_report.create', $magasin))),
-            'imprimer' => $lisible && Droits::peut($acteurId, 'salary_report.export', $magasin),
+            'modifier' => $lisible && $brouillon && self::droits()->peut($acteurId, 'salary_report.create', $magasin),
+            'finaliser' => $lisible && $brouillon && self::droits()->peut($acteurId, 'salary_report.finalize', $magasin),
+            'supprimer' => $lisible && (self::droits()->peut($acteurId, 'salary_report.delete', $magasin) || ($brouillon && self::droits()->peut($acteurId, 'salary_report.create', $magasin))),
+            'imprimer' => $lisible && self::droits()->peut($acteurId, 'salary_report.export', $magasin),
         ];
     }
 
@@ -199,7 +200,7 @@ final class Rapports
      */
     public static function creer(int $acteurId, int $storeId, int $employeId, string $mois, ?CarbonImmutable $maintenant = null): int
     {
-        if (! Droits::peutToutes($acteurId, ['salary_report.create', self::SALAIRES], $storeId)) {
+        if (! self::peutToutes($acteurId, ['salary_report.create', self::SALAIRES], $storeId)) {
             throw new AuthorizationException(__('salary_report.error_forbidden'));
         }
 
@@ -444,6 +445,29 @@ final class Rapports
         }
     }
 
+    /** Droits par magasin calculés par le noyau (contrat, révision 6). */
+    private static function droits(): DroitsMagasin
+    {
+        return app(DroitsMagasin::class);
+    }
+
+    /**
+     * Toutes les permissions sont détenues pour ce magasin. Les rapports de salaire exigent le droit du bundle ET
+     * `salaries.view` du noyau : un montant figé ne repasse plus par le calcul, le droit est donc revérifié à chaque lecture.
+     *
+     * @param  list<string>  $cles
+     */
+    private static function peutToutes(int $acteurId, array $cles, int $magasinId): bool
+    {
+        foreach ($cles as $cle) {
+            if (! self::droits()->peut($acteurId, $cle, $magasinId)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * Magasins (non supprimés) où toutes les permissions sont détenues : intersection des périmètres de chaque permission.
      *
@@ -455,11 +479,12 @@ final class Rapports
         $ids = null;
 
         foreach ($cles as $cle) {
-            if (Droits::global($acteurId, $cle)) {
+            $propres = self::droits()->magasinsPour($acteurId, $cle);
+
+            if ($propres === null) {
                 continue;
             }
 
-            $propres = Droits::magasins($acteurId, $cle);
             $ids = $ids === null ? $propres : array_values(array_intersect($ids, $propres));
         }
 

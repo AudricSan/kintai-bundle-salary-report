@@ -16,13 +16,14 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Translation\FileLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory as ValidationFactory;
+use Kintai\Contract\Droits\DroitsMagasin;
 use Kintai\Contract\Salaires\CalculCout;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 
 /**
  * Mini-conteneur Illuminate : traducteur (langues du bundle), répartiteur d'événements et base SQLite en mémoire avec
- * les migrations du bundle, plus les tables du noyau que le bundle lit (`users`, `stores`, `store_user`, `role_assignments`,
- * `role_permissions`), reproduites avec leurs colonnes utiles. L'intégration complète (activation par organisation,
+ * les migrations du bundle, un faux `DroitsMagasin` lié au conteneur, plus les tables du noyau que le bundle lit (`users`,
+ * `stores`, `store_user`, `shifts`), reproduites avec leurs colonnes utiles. L'intégration complète (activation par organisation,
  * propriétaire, noyau) est vérifiée par un test d'activation dans l'application.
  *
  * Acteurs usuels : 1 Alice, 2 Bob, 3 Carl, 4 Dora, 5 Eve ; magasins 1 et 2 (fuseau UTC par défaut).
@@ -32,6 +33,9 @@ abstract class TestCase extends BaseTestCase
     protected Capsule $capsule;
 
     protected FauxCalculCout $calcul;
+
+    /** Faux service de droits du noyau, lié au conteneur (contrat, révision 6). */
+    protected DroitsMagasinFaux $droitsMagasin;
 
     protected function setUp(): void
     {
@@ -52,6 +56,9 @@ abstract class TestCase extends BaseTestCase
         $conteneur->instance('db.transactions', new DatabaseTransactionsManager);
         $conteneur->instance('db.schema', $this->capsule->getConnection()->getSchemaBuilder());
         $conteneur->instance('events', new Dispatcher($conteneur));
+
+        $this->droitsMagasin = new DroitsMagasinFaux;
+        $conteneur->instance(DroitsMagasin::class, $this->droitsMagasin);
 
         $this->calcul = new FauxCalculCout;
         $conteneur->instance(CalculCout::class, $this->calcul);
@@ -114,18 +121,6 @@ abstract class TestCase extends BaseTestCase
             $table->softDeletes();
         });
 
-        Schema::create('role_assignments', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('user_id');
-            $table->unsignedBigInteger('role_id');
-            $table->unsignedBigInteger('store_id')->nullable();
-        });
-
-        Schema::create('role_permissions', function (Blueprint $table) {
-            $table->unsignedBigInteger('role_id');
-            $table->string('cle');
-        });
-
         DB::table('stores')->insert([['id' => 1, 'nom' => 'Magasin 1', 'fuseau' => 'UTC'], ['id' => 2, 'nom' => 'Magasin 2', 'fuseau' => 'UTC']]);
 
         foreach ([1 => 'Alice', 2 => 'Bob', 3 => 'Carl', 4 => 'Dora', 5 => 'Eve'] as $id => $nom) {
@@ -134,18 +129,13 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Donne des permissions à l'utilisateur, sur un magasin (rôle limité) ou globalement (null).
+     * Donne des permissions à l'utilisateur (faux `DroitsMagasin`), sur un magasin (rôle limité) ou globalement (null).
      *
      * @param  string|list<string>  $cles
      */
     protected function donner(int $userId, string|array $cles, ?int $storeId): void
     {
-        $roleId = (int) DB::table('role_assignments')->max('id') + 1;
-        DB::table('role_assignments')->insert(['user_id' => $userId, 'role_id' => $roleId, 'store_id' => $storeId]);
-
-        foreach ((array) $cles as $cle) {
-            DB::table('role_permissions')->insert(['role_id' => $roleId, 'cle' => $cle]);
-        }
+        $this->droitsMagasin->accorder($userId, (array) $cles, $storeId);
     }
 
     protected function fuseau(int $storeId, string $fuseau): void

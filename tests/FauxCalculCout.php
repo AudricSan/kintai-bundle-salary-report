@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kintai\Bundles\SalaryReport\Tests;
 
 use Illuminate\Support\Facades\DB;
-use Kintai\Bundles\SalaryReport\Droits;
+use Kintai\Contract\Droits\DroitsMagasin;
 use Kintai\Contract\Salaires\CalculCout;
 use Kintai\Contract\Salaires\CalculRefuse;
 
@@ -43,7 +43,7 @@ final class FauxCalculCout implements CalculCout
             throw $this->refus;
         }
 
-        if ($magasinId !== null && ! Droits::peut($acteurId, 'salaries.view', $magasinId)) {
+        if ($magasinId !== null && ! app(DroitsMagasin::class)->peut($acteurId, 'salaries.view', $magasinId)) {
             throw new CalculRefuse('Coût non autorisé.', true);
         }
 
