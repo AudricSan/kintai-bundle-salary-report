@@ -1,0 +1,14 @@
+{
+    "slug": "salary-report",
+    "nom": "Rapports de salaire",
+    "version": "0.1.0",
+    "noyau_min": "0.0.1",
+    "auteur": "Kintai",
+    "confiance": "officiel",
+    "classe": "Kintai\\Bundles\\SalaryReport\\SalaryReportBundle",
+    "autoload": {
+        "Kintai\\Bundles\\SalaryReport\\": "src/"
+    },
+    "contrat": 1,
+    "contrat_revision": 5
+}
